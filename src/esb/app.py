@@ -34,6 +34,27 @@ def create_app() -> FastAPI:
     esb_router = build_router()
     application.state.router = esb_router
 
+    @application.post("/api/inventory")
+    async def route_inventory(request: Request):
+        import httpx
+
+        body = await request.json()
+
+        async with httpx.AsyncClient(timeout=60) as client:
+            response = await client.post(
+                "http://127.0.0.1:8202/process",
+                json=body,
+            )
+
+        if response.status_code >= 400:
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=response.text,
+            )
+
+        return response.json()
+
+
     @application.post("/api/{service_name}")
     async def handle_service(service_name: str, request: Request) -> dict:
         """Accept a JSON body, run the service sequence, and return the message."""
